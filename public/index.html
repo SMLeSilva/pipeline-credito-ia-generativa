@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agente de risco de crédito PF — LLM com ferramentas</title>
+  <meta name="description" content="Pergunte em linguagem natural sobre juros, inadimplência e o benchmark Agibank × mercado. Respostas de um agente com LLM que só usa números calculados em código.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232a78d6'/><path d='M8 22l5-6 4 3 7-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <div class="pagina">
+    <header class="topo">
+      <div class="marca">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M8 22l5-6 4 3 7-9" /></svg>
+        </span>
+        <div>
+          <h1>Agente de risco de crédito PF</h1>
+          <p class="subtitulo">LLM com ferramentas sobre dados do Banco Central</p>
+        </div>
+      </div>
+      <nav class="links" aria-label="Links do projeto">
+        <a href="https://github.com/SMLeSilva/pipeline-credito-ia-generativa" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://www.kaggle.com/code/smlesilva/data-engine-macro-benchmarking" target="_blank" rel="noopener">Kaggle</a>
+        <a href="https://colab.research.google.com/github/SMLeSilva/pipeline-credito-ia-generativa/blob/main/data-engine-macro-benchmarking.ipynb" target="_blank" rel="noopener">Colab</a>
+      </nav>
+    </header>
+
+    <main class="conteudo">
+      <section class="lateral" aria-label="Sobre o projeto">
+        <div class="cartao">
+          <h2>O que é</h2>
+          <p>Um motor de risco de crédito em 5 blocos: <strong>macro</strong> (Selic, IPCA e inadimplência no SGS/BCB), <strong>carteira</strong> (SCR.data por ocupação, renda e produto), <strong>benchmark</strong> Agibank × mercado com efeito mix e efeito gestão, <strong>briefing</strong> com LLM e este <strong>agente</strong>.</p>
+          <p>O agente escolhe quais análises rodar para responder. <strong>Todo número vem do código</strong>: números que não saíram de nenhuma ferramenta aparecem marcados como não verificados.</p>
+        </div>
+
+        <div class="cartao">
+          <h2>Indicadores-chave</h2>
+          <ul id="indicadores" class="indicadores" aria-live="polite">
+            <li class="esqueleto"></li><li class="esqueleto"></li><li class="esqueleto"></li>
+          </ul>
+          <p id="atualizacao" class="nota"></p>
+        </div>
+      </section>
+
+      <section class="chat" aria-label="Conversa com o agente">
+        <div id="mensagens" class="mensagens" aria-live="polite">
+          <div class="boas-vindas">
+            <h2>Pergunte sobre o risco de crédito PF no Brasil</h2>
+            <p>Exemplos (clique para perguntar):</p>
+            <div class="exemplos" id="exemplos">
+              <button type="button" class="exemplo">A queda da Selic já deveria estar aliviando a inadimplência das famílias?</button>
+              <button type="button" class="exemplo">Qual produto dos aposentados mais preocupa hoje e ele está piorando?</button>
+              <button type="button" class="exemplo">A inadimplência baixa do Agibank vem da gestão de risco ou do mix de produtos?</button>
+              <button type="button" class="exemplo">Quais segmentos concentram o maior saldo inadimplente?</button>
+            </div>
+          </div>
+        </div>
+
+        <form id="formulario" class="formulario" autocomplete="off">
+          <label for="pergunta" class="visualmente-oculto">Sua pergunta</label>
+          <textarea id="pergunta" name="pergunta" rows="1" maxlength="500" placeholder="Escreva sua pergunta…" required></textarea>
+          <button type="submit" id="enviar" aria-label="Enviar pergunta">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2-7-8-1z"/></svg>
+          </button>
+          <span id="contador" class="contador">0/500</span>
+        </form>
+        <p class="rodape">Respostas geradas por IA a partir de dados públicos (BCB) e releases do Agibank. Não é recomendação de investimento.</p>
+      </section>
+    </main>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>

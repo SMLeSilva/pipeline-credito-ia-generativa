@@ -1,0 +1,3 @@
+# Quebras de linha LF em todos os sistemas: os arquivos gerados pelo GitHub Actions (Linux)
+# e por quem roda o script no Windows ficam idênticos.
+* text=auto eol=lf

@@ -1,0 +1,124 @@
+# Roda o notebook no Kaggle toda semana e grava os resultados em data/.
+#
+# Fluxo: kaggle kernels pull (pega a versão ATUAL do Kaggle, a fonte da verdade)
+#        → kaggle kernels push (cria uma nova versão e executa o notebook inteiro)
+#        → kaggle kernels status (espera terminar)
+#        → kaggle kernels output (baixa /kaggle/working/data/)
+#        → valida os arquivos com o próprio Bloco 5 → commit em data/.
+# O commit em data/ dispara um novo deploy na Vercel, que passa a usar os dados novos.
+#
+# Secrets necessários (Settings → Secrets and variables → Actions): KAGGLE_USERNAME, KAGGLE_KEY.
+name: Atualizar dados (Kaggle)
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"   # segunda-feira, 09:00 UTC (06:00 em Brasília)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-dados
+  cancel-in-progress: false
+
+env:
+  KERNEL: smlesilva/data-engine-macro-benchmarking
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: pip install -q kaggle pandas
+
+      - name: Conferir os secrets
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          if [ -z "$KAGGLE_USERNAME" ] || [ -z "$KAGGLE_KEY" ]; then
+            echo "::error::Cadastre KAGGLE_USERNAME e KAGGLE_KEY em Settings → Secrets → Actions."
+            exit 1
+          fi
+
+      - name: Baixar a versão atual do notebook no Kaggle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          mkdir -p kernel
+          kaggle kernels pull "$KERNEL" -p kernel -m
+          ls -la kernel
+          cat kernel/kernel-metadata.json
+
+      - name: Executar o notebook no Kaggle
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: kaggle kernels push -p kernel
+
+      - name: Esperar a execução terminar
+        timeout-minutes: 75
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          sleep 60   # dá tempo para a nova versão entrar na fila
+          while true; do
+            status=$(kaggle kernels status "$KERNEL" 2>&1 || true)
+            echo "$(date -u +%H:%M:%S) $status"
+            case "$(echo "$status" | tr '[:upper:]' '[:lower:]')" in
+              *complete*) break ;;
+              *error*|*cancel*) echo "::error::A execução no Kaggle falhou: $status"; exit 1 ;;
+            esac
+            sleep 60
+          done
+
+      - name: Baixar os resultados
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          mkdir -p saida
+          kaggle kernels output "$KERNEL" -p saida
+          find saida -maxdepth 3 -type f | head -50
+
+      - name: Validar e copiar para data/
+        run: |
+          origem=$(dirname "$(find saida -name meta.json -path '*data*' | head -1)")
+          if [ -z "$origem" ] || [ "$origem" = "." ]; then
+            echo "::error::O notebook não gerou data/meta.json. Confira a célula de exportação."
+            exit 1
+          fi
+          # Valida com o próprio código da API antes de publicar (dados quebrados não sobem)
+          python - "$origem" <<'EOF'
+          import sys
+          from src.bloco5_agente import carregar_dados_agente
+          d = carregar_dados_agente(sys.argv[1])
+          assert len(d.macro) > 100 and len(d.scr) > 1000 and len(d.fatos) > 5, "dados incompletos"
+          print("ok:", d.meta)
+          EOF
+          mkdir -p data
+          cp "$origem"/*.json data/
+          ls -la data
+
+      - name: Commit de data/ (se mudou)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Dados sem mudança."
+            exit 0
+          fi
+          git commit -m "Atualiza dados do agente ($(date -u +%Y-%m-%d))"
+          git pull --rebase origin main
+          git push origin HEAD:main

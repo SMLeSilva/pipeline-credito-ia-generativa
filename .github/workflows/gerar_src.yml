@@ -1,0 +1,57 @@
+# Gera src/blocoN_*.py a partir do notebook sempre que o Kaggle faz push do .ipynb.
+#
+# Sem loop de commits:
+#   1. O commit é feito com o GITHUB_TOKEN; o GitHub não dispara workflows para commits
+#      feitos com esse token.
+#   2. Reforço: o workflow só roda quando o .ipynb (ou o script) muda, e o commit só mexe em src/.
+#   3. Se nada mudou em src/, não há commit.
+name: Gerar src a partir do notebook
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*.ipynb"
+      - "scripts/dividir_notebook.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gerar-src
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dividir o notebook em módulos
+        run: python scripts/dividir_notebook.py
+
+      - name: Conferir que os módulos importam sem executar nada
+        run: |
+          pip install -q pandas
+          python -c "import src.bloco5_agente as m; print('bloco5 ok:', m.criar_agente.__name__)"
+
+      - name: Commit de src/ (se mudou)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/
+          if git diff --cached --quiet; then
+            echo "src/ já estava em dia."
+            exit 0
+          fi
+          # Sem "[skip ci]": a Vercel precisa fazer deploy deste commit (o loop já é
+          # impedido pelo GITHUB_TOKEN e pelo filtro de paths).
+          git commit -m "Atualiza src/ a partir do notebook"
+          git pull --rebase origin main
+          git push origin HEAD:main

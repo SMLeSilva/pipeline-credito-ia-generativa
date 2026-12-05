@@ -1,0 +1,15 @@
+[project]
+name = "pipeline-credito-ia-generativa"
+version = "1.0.0"
+description = "Motor de risco de crédito com LLM: dados do BCB, benchmark Agibank × mercado e agente com ferramentas."
+requires-python = ">=3.12"
+# Mantenha igual a requirements.txt
+dependencies = [
+    "fastapi>=0.115,<1",
+    "pandas>=2.2",
+    "anthropic>=2.17,<3",
+]
+
+[tool.vercel]
+# A Vercel carrega o objeto `app` (FastAPI) deste módulo
+entrypoint = "api.index:app"

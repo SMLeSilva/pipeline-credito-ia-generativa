@@ -1,0 +1,28 @@
+# Segredos
+.env
+.env.*
+!.env.example
+kaggle.json
+
+# Dados brutos e caches locais (o SCR.data tem ~180 MB por ano)
+dados_scr/
+*.zip
+*.part
+briefing_risco.json
+
+# Notebook preparado para importar no Kaggle (o Kaggle é a fonte da verdade)
+kaggle_import/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Vercel
+.vercel/
+
+# Sistema
+.DS_Store
+Thumbs.db

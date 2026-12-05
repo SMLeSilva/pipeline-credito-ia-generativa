@@ -37,7 +37,7 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar dependências
-        run: pip install -q kaggle pandas
+        run: pip install -q kaggle pandas six   # o kaggle importa six sem declará-lo como dependência
 
       - name: Conferir os secrets
         env:

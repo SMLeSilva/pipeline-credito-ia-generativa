@@ -117,8 +117,7 @@ Abra no [Kaggle](https://www.kaggle.com/code/smlesilva/data-engine-macro-benchma
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
 cp .env.example .env                                  # e preencha ANTHROPIC_API_KEY
-export $(grep -v '^#' .env | xargs)                   # ou defina a variável no terminal
-uvicorn api.index:app --reload
+uvicorn api.index:app --reload --env-file .env        # lê a chave do .env (python-dotenv)
 # abra http://127.0.0.1:8000  (docs da API em /api/docs)
 ```
 

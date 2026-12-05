@@ -1,5 +1,6 @@
 # Motor de risco de crédito PF com LLM
 
+[![Testes](https://github.com/SMLeSilva/pipeline-credito-ia-generativa/actions/workflows/testes.yml/badge.svg)](https://github.com/SMLeSilva/pipeline-credito-ia-generativa/actions/workflows/testes.yml)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SMLeSilva/pipeline-credito-ia-generativa/blob/main/data-engine-macro-benchmarking.ipynb)
 [![Kaggle](https://img.shields.io/badge/Kaggle-notebook-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/smlesilva/data-engine-macro-benchmarking)
 [![Site](https://img.shields.io/badge/site-chat%20com%20o%20agente-2a78d6)](https://pipeline-credito-ia-generativa.vercel.app)
@@ -66,10 +67,11 @@ flowchart LR
 | `src/` | **Gerado** do notebook: um módulo por bloco. Não edite |
 | `data/` | **Gerado** pelo notebook: dados pré-calculados que o agente usa (~3,5 MB) |
 | `scripts/dividir_notebook.py` | Divide o notebook em `src/` (usado pelo Action) |
-| `.github/workflows/` | `gerar_src.yml` e `atualizar_dados.yml` |
+| `.github/workflows/` | `gerar_src.yml`, `atualizar_dados.yml` e `testes.yml` (pytest a cada push, sem chave) |
 | `api/index.py` | API FastAPI: carrega `data/` e chama o agente de `src/bloco5_agente.py` |
 | `public/` | Front-end do chat (HTML, CSS e JS puros) |
 | `tests/` | Testes do script de divisão e da API (sem custo: o modelo é simulado) |
+| `eval/` | Avaliação do agente: perguntas, script e resultados (chama o modelo, com custo) |
 
 ## Os 5 blocos
 
@@ -89,6 +91,33 @@ flowchart LR
 - **Atenção:** a cobertura caiu de 183% para 157% enquanto a inadimplência subiu.
 
 > Os números acima são da execução de 05/12/2026 e se atualizam toda semana em `data/`. O site mostra a data da última atualização.
+
+## Avaliação do agente
+
+É uma avaliação **pequena, feita à mão**: 20 perguntas em `eval/perguntas.jsonl`. São 5 fáceis, 6 médias, 4 que pedem várias ferramentas, 3 fora do escopo e 2 ambíguas. Cada pergunta traz as ferramentas esperadas e, quando faz sentido, os números esperados, tirados de `data/`. Ela serve para comparar versões e modelos, não como medida estatística.
+
+| Métrica | Sonnet 5.5 (modelo do site) | Haiku 5.5 |
+|---|---|---|
+| Perguntas que passaram em todos os critérios | 19/20 | 18/20 |
+| Acerto de ferramenta | 100% (17/17) | 100% (17/17) |
+| Números citados que foram verificados | 99,6% (248/249) | 98,6% (209/212) |
+| Números esperados presentes na resposta | 100% (25/25) | 100% (25/25) |
+| Fora do escopo: disse que não tem o dado | 3/3 | 3/3 |
+| Taxa de fallback | 0% | 0% |
+| Latência média / p95 | 6,4 s / 9,1 s | 7,0 s / 12,4 s |
+| Custo médio por pergunta | US$ 0,018 | US$ 0,0012 |
+| Custo total (20 perguntas) | US$ 0,35 | US$ 0,02 |
+
+Execução de 05/12/2026, com dados de 10/2026 e 3T26. O detalhe por pergunta está em `eval/resultados*.csv` e `eval/RESULTADOS*.md`.
+
+**O ponto fraco que a avaliação mostra:** quando a ferramenta não traz o agregado pedido, o agente faz a conta sozinho. Na pergunta sobre MEIs, ele somou as participações de vários segmentos e chegou a um "37%" (o Haiku, a um "73%") que nenhuma ferramenta calculou. A checagem de números pegou esses casos e marcou como não verificados. O Haiku também arredondou -4,14 p.p. para -4,15 p.p. em um caso. Os próximos passos são uma ferramenta que agregue por produto e uma regra no prompt contra contas próprias.
+
+```bash
+python eval/rodar_avaliacao.py --estimar                    # só o custo estimado (não roda o agente)
+python eval/rodar_avaliacao.py                              # estima, pede confirmação e roda (modelo do site)
+python eval/rodar_avaliacao.py --modelo claude-haiku-5-5 --sufixo _haiku   # modelo barato
+python eval/rodar_avaliacao.py --relatorio                  # refaz o RESULTADOS.md a partir do CSV, sem custo
+```
 
 ## Decisões técnicas (e por quê)
 

@@ -1,0 +1,38 @@
+# Roda os testes a cada push e pull request.
+#
+# Não chama a API do modelo e não precisa de chave: os testes simulam o cliente da Anthropic.
+# A chave é apagada do ambiente de propósito, para que um teste que tente chamar a API falhe
+# em vez de gastar créditos.
+name: Testes
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ANTHROPIC_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Instalar dependências
+        run: pip install -q -r requirements-dev.txt
+
+      - name: pytest
+        run: pytest -q
+
+# Não há passo de `dividir_notebook.py --verificar`: no push do Kaggle o .ipynb chega antes do
+# src/ regenerado (o gerar_src faz esse commit com o GITHUB_TOKEN, que não dispara workflows),
+# então a verificação falharia em todo salvamento do notebook.

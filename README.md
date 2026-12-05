@@ -19,6 +19,14 @@ O projeto responde com dados públicos (Banco Central) e usa LLM em duas camadas
 1. **Briefing (Bloco 4):** o Claude escreve o texto executivo a partir de fatos calculados em código. A saída usa JSON Schema, e todo número citado é checado contra os fatos. Se o modelo inventa um número, o texto é reprovado e o briefing cai para regras locais.
 2. **Agente (Bloco 5):** o Claude recebe uma pergunta em linguagem natural, **escolhe quais análises rodar** (ferramentas), lê os resultados e responde. Número que não saiu de nenhuma ferramenta é marcado como **não verificado**.
 
+## Exemplo: o agente no site
+
+> **Pergunta:** "A queda da Selic já deveria estar aliviando a inadimplência das famílias?"
+
+[![Chat com o agente respondendo sobre Selic e inadimplência PF](docs/exemplo-agente.png)](https://pipeline-credito-ia-generativa.vercel.app)
+
+Em 3 passos, o agente chamou 3 análises e levou 6,6 s para responder. Ele combinou o **Bloco 1** (defasagem de 7 meses entre Selic e inadimplência, r = +0,63, e +0,56 sem a pandemia) com o **Bloco 2** (aposentados e crédito livre PF no SCR.data) e concluiu que **ainda não**: o corte de 0,75 p.p. é pequeno e recente, e o juro real de 8,72% segue restritivo. Ele também marca o que os dados **não** permitem afirmar: quando a inadimplência vai ceder e quanto disso é efeito da Selic.
+
 ## Arquitetura
 
 ```mermaid
